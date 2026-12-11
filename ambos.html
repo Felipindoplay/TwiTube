@@ -35,12 +35,25 @@
 <dialog id="fusion-modal">
   <form method="dialog">
     <h2 id="fm-name"></h2>
-    <input id="fm-input" autocomplete="off">
+    <label>Twitch<input id="fm-tw" autocomplete="off" placeholder="Login ou URL da Twitch"></label>
+    <label>YouTube<input id="fm-yt" autocomplete="off" placeholder="@handle ou URL do YouTube"></label>
+    <p id="fm-error" class="status"></p>
     <div class="row">
-      <button type="button" id="fm-link" class="btn">Vincular</button>
+      <button type="button" id="fm-link" class="btn">Salvar vínculo</button>
       <button type="button" id="fm-unlink" class="btn">Desfazer fusão</button>
       <button class="btn">Fechar</button>
     </div>
+  </form>
+</dialog>
+<dialog id="options-modal">
+  <form method="dialog">
+    <h2>Opções</h2>
+    <div class="row" id="opt-actions"></div>
+    <h3>Canais fundidos</h3>
+    <div id="opt-fused"></div>
+    <h3>Fusões bloqueadas</h3>
+    <div id="opt-blocked"></div>
+    <div class="row"><button class="btn">Fechar</button></div>
   </form>
 </dialog>
 </body>

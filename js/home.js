@@ -108,46 +108,56 @@ function toggleFav(e) {
 
 function openModal(e) {
   editing = e;
+  const twIn = $('#fm-tw'), ytIn = $('#fm-yt');
   $('#fm-name').textContent = e.name;
-  $('#fm-input').value = '';
-  $('#fm-input').placeholder = e.twitch ? 'URL ou @handle do canal no YouTube' : 'URL ou login do canal na Twitch';
-  $('#fm-unlink').hidden = !e.via;
+  $('#fm-error').textContent = '';
+  twIn.value = e.twitch?.login || '';
+  twIn.readOnly = !!e.twitch && !e.youtube; // lado já conhecido fica travado quando o canal ainda não tem par
+  ytIn.value = e.youtube ? (e.youtube.handle || e.youtube.id) : '';
+  ytIn.readOnly = !!e.youtube && !e.twitch;
+  $('#fm-unlink').hidden = !(e.twitch && e.youtube);
   $('#fusion-modal').showModal();
 }
 
+async function resolveYt(v) {
+  const id = v.match(/UC[\w-]{22}/)?.[0];
+  if (id) return (await youtube.channels([id]))[0];
+  return youtube.byHandle('@' + v.replace(/^.*youtube\.com\//, '').replace(/^@/, '').split(/[/?]/)[0]);
+}
+
 $('#fm-link').onclick = async () => {
-  const v = $('#fm-input').value.trim(), e = editing;
-  if (!v) return;
+  const e = editing, twV = $('#fm-tw').value.trim(), ytV = $('#fm-yt').value.trim(), err = $('#fm-error');
+  err.textContent = '';
+  if (!twV || !ytV) { err.textContent = 'Preencha os dois lados do vínculo.'; return; }
   try {
-    let m;
-    if (e.twitch) {
-      const id = v.match(/UC[\w-]{22}/)?.[0];
-      const handle = '@' + v.replace(/^.*youtube\.com\//, '').replace(/^@/, '').split(/[/?]/)[0];
-      const ch = id ? (await youtube.channels([id]))[0] : await youtube.byHandle(handle);
-      if (!ch) throw new Error('Canal do YouTube não encontrado.');
-      m = { login: e.twitch.login, ytId: ch.id, ytTitle: ch.snippet.title };
-    } else {
-      const login = v.replace(/^.*twitch\.tv\//, '').replace(/^@/, '').split(/[/?]/)[0].toLowerCase();
-      const u = await twitch.userByLogin(login);
-      if (!u) throw new Error('Canal da Twitch não encontrado.');
-      m = { login: u.login, ytId: e.youtube.id, ytTitle: e.youtube.name };
+    const login = twV.replace(/^.*twitch\.tv\//, '').replace(/^@/, '').split(/[/?]/)[0].toLowerCase();
+    const t = login === e.twitch?.login ? e.twitch : await twitch.userByLogin(login);
+    if (!t) throw new Error('Canal da Twitch não encontrado.');
+    let y;
+    if (e.youtube && ytV === (e.youtube.handle || e.youtube.id)) y = { id: e.youtube.id, title: e.youtube.name };
+    else {
+      const c = await resolveYt(ytV);
+      if (!c) throw new Error('Canal do YouTube não encontrado.');
+      y = { id: c.id, title: c.snippet.title };
     }
+    const m = { login: t.login, ytId: y.id, ytTitle: y.title };
     profile.fusions.manual = profile.fusions.manual.filter(x => x.login !== m.login && x.ytId !== m.ytId).concat(m);
     profile.fusions.never = profile.fusions.never.filter(k => k !== `${m.login}|${m.ytId}`);
     saveProfile(profile);
     $('#fusion-modal').close();
     await load();
-  } catch (err) { status(err.message); }
+  } catch (ex) { err.textContent = ex.message; }
 };
 
-$('#fm-unlink').onclick = async () => {
-  const { twitch: t, youtube: y } = editing;
+async function unlink(e) {
+  const { twitch: t, youtube: y } = e, k = `${t.login}|${y.id}`;
   profile.fusions.manual = profile.fusions.manual.filter(x => !(x.login === t.login && x.ytId === y.id));
-  profile.fusions.never.push(`${t.login}|${y.id}`);
+  if (!profile.fusions.never.includes(k)) profile.fusions.never.push(k);
   saveProfile(profile);
-  $('#fusion-modal').close();
   await load();
-};
+}
+
+$('#fm-unlink').onclick = async () => { $('#fusion-modal').close(); await unlink(editing); };
 
 $('#import').onchange = async ev => {
   const f = ev.target.files[0];
@@ -158,17 +168,46 @@ function renderAccount() {
   const a = $('#account');
   a.replaceChildren();
   if (!session) return;
-  const btn = (text, fn) => {
-    const b = Object.assign(document.createElement('button'), { className: 'btn small', textContent: text, onclick: fn });
-    a.append(b);
-  };
+  const btn = (text, fn) => a.append(Object.assign(document.createElement('button'), { className: 'btn small', textContent: text, onclick: fn }));
   if (!auth.isValid(session.twitch)) btn(session.twitch ? 'Reconectar Twitch' : 'Vincular Twitch', auth.loginTwitch);
   if (!auth.isValid(session.google)) btn(session.google ? 'Reconectar YouTube' : 'Vincular YouTube',
     async () => { await auth.loginGoogle(session.google ? '' : 'consent'); location.reload(); });
+  btn('Opções', openOptions);
+}
+
+function openOptions() {
+  const acts = $('#opt-actions');
+  acts.replaceChildren();
+  const btn = (text, fn) => acts.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: text, onclick: fn }));
   btn('Atualizar', () => { profile.cache = {}; saveProfile(profile); location.reload(); });
   btn('Exportar', () => exportProfile(profile));
   btn('Importar', () => $('#import').click());
   btn('Sair', () => { auth.logout(); location.reload(); });
+  renderFusionLists();
+  $('#options-modal').showModal();
+}
+
+function renderFusionLists() {
+  const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+  const empty = text => mk('p', { className: 'status', textContent: text });
+  const row = (title, sub, actions) => {
+    const r = mk('div', { className: 'optrow' }), info = mk('div');
+    info.append(mk('strong', { textContent: title }), mk('small', { textContent: sub }));
+    r.append(info, ...actions.map(([label, fn]) => mk('button', { type: 'button', className: 'btn small', textContent: label, onclick: fn })));
+    return r;
+  };
+  const fused = entries.filter(e => e.twitch && e.youtube);
+  $('#opt-fused').replaceChildren(...(fused.length ? fused.map(e => row(
+    `${e.twitch.name || e.twitch.login} ↔ ${e.youtube.name}`, VIA[e.via],
+    [['Editar', () => { $('#options-modal').close(); openModal(e); }],
+     ['Desfazer', async () => { await unlink(e); renderFusionLists(); }]])) : [empty('Nenhum canal fundido ainda.')]));
+  const ytName = id => profile.cache['yt:meta']?.v.find(c => c.id === id)?.name || id;
+  const blocked = profile.fusions.never.map(k => {
+    const [login, ytId] = k.split('|');
+    return row(`${login} ↔ ${ytName(ytId)}`, 'Fusão bloqueada',
+      [['Liberar', async () => { profile.fusions.never = profile.fusions.never.filter(x => x !== k); saveProfile(profile); await load(); renderFusionLists(); }]]);
+  });
+  $('#opt-blocked').replaceChildren(...(blocked.length ? blocked : [empty('Nenhuma fusão bloqueada.')]));
 }
 
 init();
