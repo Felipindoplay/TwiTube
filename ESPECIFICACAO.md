@@ -138,3 +138,14 @@ Recursos planejados para evolução após a estabilização do MVP:
     ├── home.js         # Renderização da home, filtros de abas e cache de status
     └── player.js       # Controle dos embeds, troca de fonte e layout do chat
 ```
+---
+
+## Atualização: estrutura de páginas
+
+* `index.html`: tela de escolha (Twitch, YouTube ou Ambos).
+* `twitch.html` e `youtube.html`: tela inicial de cada plataforma, com login próprio, lista de canais e lives (`js/platform.js`). O clique em um canal abre a página do canal.
+* `ambos.html`: visão unificada com o motor de fusão (`js/home.js`, `js/fusion.js`).
+* `channel.html`: página do canal, com a live atual em destaque e duas abas: **Lives** (transmissões passadas e agendadas) e **Vídeos** (uploads e destaques). Aceita `?tw=login`, `?yt=channelId` ou os dois, com alternância de plataforma.
+* `player.html`: reproduz live (com chat) ou vídeo gravado (sem chat, pois o replay do chat não é incorporável).
+* O login da Twitch sempre volta para `index.html` (a URL de redirect registrada); `auth.js` guarda a página de origem e devolve o usuário para ela.
+* No YouTube, a lista de uploads vem de `playlistItems` e a separação entre live e vídeo usa `liveStreamingDetails`. Na Twitch, `videos?type=archive` alimenta as lives e `upload`/`highlight` os vídeos.

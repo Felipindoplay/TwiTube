@@ -86,19 +86,16 @@ function card(e) {
   el.querySelector('strong').textContent = e.name;
   el.querySelector('.fav').onclick = () => toggleFav(e);
   el.querySelector('.edit').onclick = () => openModal(e);
-  el.onclick = ev => { if (!ev.target.closest('button')) location.href = './player.html?' + playerParams(e); };
+  el.onclick = ev => { if (!ev.target.closest('button')) location.href = channelUrl(e); };
   return el;
 }
 
-function playerParams(e) {
-  const tab = profile.prefs.tab;
-  const src = tab === 'twitch' ? 'twitch' : tab === 'youtube' ? 'youtube'
-    : e.twitch && (e.liveTw || !e.ytVideo) ? 'twitch' : 'youtube';
-  const p = new URLSearchParams({ src });
+function channelUrl(e) {
+  const p = new URLSearchParams();
   if (e.twitch) p.set('tw', e.twitch.login);
   if (e.youtube) p.set('yt', e.youtube.id);
-  if (e.ytVideo) p.set('v', e.ytVideo);
-  return p;
+  if (profile.prefs.tab === 'youtube' && e.youtube) p.set('src', 'youtube');
+  return './channel.html?' + p;
 }
 
 function toggleFav(e) {

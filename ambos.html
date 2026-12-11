@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="./css/theme.css">
+<link rel="stylesheet" href="./css/main.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script type="module" src="./js/home.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="btn small" href="./index.html">Início</a>
+  <h1>Ambos</h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="both">Ambos</button>
+    <button data-tab="twitch">Twitch</button>
+    <button data-tab="youtube">YouTube</button>
+  </nav>
+  <div class="account" id="account"></div>
+</header>
+<main>
+  <section id="login" class="login" hidden>
+    <p>Entre com uma das contas. A outra pode ser vinculada depois.</p>
+    <button id="btn-tw" class="btn tw">Entrar com Twitch</button>
+    <button id="btn-yt" class="btn yt">Entrar com Google</button>
+  </section>
+  <p id="status" class="status"></p>
+  <div id="grid" class="grid"></div>
+</main>
+<input type="file" id="import" accept=".json,application/json" hidden>
+<dialog id="fusion-modal">
+  <form method="dialog">
+    <h2 id="fm-name"></h2>
+    <input id="fm-input" autocomplete="off">
+    <div class="row">
+      <button type="button" id="fm-link" class="btn">Vincular</button>
+      <button type="button" id="fm-unlink" class="btn">Desfazer fusão</button>
+      <button class="btn">Fechar</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

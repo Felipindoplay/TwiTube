@@ -30,6 +30,8 @@ export const twitch = {
   users: async ids => (await Promise.all(chunks(ids, 100).map(id => tw('users', { id })))).flatMap(r => r.data),
   userByLogin: async login => (await tw('users', { login })).data[0],
   followers: async id => (await tw('channels/followers', { broadcaster_id: id })).total,
+  stream: async uid => (await tw('streams', { user_id: uid })).data[0],
+  videos: async (uid, type) => (await tw('videos', { user_id: uid, type, first: 24 })).data,
   liveFollowed: uid => paged(async after => {
     const r = await tw('streams/followed', { user_id: uid, first: 100, after });
     return { items: r.data, next: r.pagination?.cursor };
@@ -43,6 +45,13 @@ export const youtube = {
   }),
   channels: async ids => (await Promise.all(chunks(ids, 50).map(c => yt('channels', { part: 'snippet,statistics', id: c.join(',') }))))
     .flatMap(r => r.items || []),
+  // Últimos 50 envios do canal, com dados de live e duração (2 unidades de cota)
+  async recent(channelId) {
+    const pl = await yt('playlistItems', { part: 'contentDetails', playlistId: 'UU' + channelId.slice(2), maxResults: 50 });
+    const ids = (pl.items || []).map(i => i.contentDetails.videoId);
+    if (!ids.length) return [];
+    return (await yt('videos', { part: 'snippet,liveStreamingDetails,contentDetails', id: ids.join(',') })).items || [];
+  },
   byHandle: async handle => (await yt('channels', { part: 'snippet,statistics', forHandle: handle })).items?.[0],
   // 1 unidade por canal (uploads) + 1 por lote de 50 vídeos. Retorna { channelId: videoId } das lives ativas.
   async liveVideos(channelIds) {

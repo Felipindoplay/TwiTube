@@ -10,6 +10,7 @@ export const isValid = acc => !!acc && acc.exp > Date.now() + 60_000;
 export function loginTwitch() {
   const state = crypto.randomUUID();
   sessionStorage.setItem('tw_state', state);
+  sessionStorage.setItem('tw_return', location.pathname + location.search); // volta para a página que pediu o login
   const p = new URLSearchParams({
     client_id: CONFIG.TWITCH_CLIENT_ID,
     redirect_uri: CONFIG.REDIRECT_URI,
@@ -32,6 +33,9 @@ export async function handleTwitchRedirect() {
   const s = getSession() || { primary: 'twitch' };
   s.twitch = { token, userId: v.user_id, login: v.login, exp: Date.now() + v.expires_in * 1000 };
   setSession(s);
+  const back = sessionStorage.getItem('tw_return');
+  sessionStorage.removeItem('tw_return');
+  if (back && back !== location.pathname + location.search) location.replace(back);
 }
 
 // ---- Google: GIS token client (precisa ser chamado a partir de um clique) ----

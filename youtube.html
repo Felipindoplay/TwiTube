@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="./css/theme.css">
+<link rel="stylesheet" href="./css/main.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
+</head>
+<body>
+<header class="top">
+  <a class="btn small" href="./index.html">Início</a>
+  <h1>YouTube</h1>
+  <div class="account" id="account"></div>
+</header>
+<main>
+  <section id="login" class="login" hidden>
+    <p>Entre com o Google para ver suas inscrições.</p>
+    <button id="btn-login" class="btn yt">Entrar com YouTube</button>
+  </section>
+  <p id="status" class="status"></p>
+  <div id="grid" class="grid"></div>
+</main>
+<script type="module">import { initPlatform } from './js/platform.js'; initPlatform('youtube');</script>
+</body>
+</html>

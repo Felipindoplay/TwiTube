@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="./css/theme.css">
+<link rel="stylesheet" href="./css/main.css">
+<script type="module" src="./js/channel.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="btn small" id="back" href="./index.html">Voltar</a>
+  <div class="account" id="switch"></div>
+</header>
+<main>
+  <section class="channel-head">
+    <img id="ch-avatar" alt="">
+    <div><h2 id="ch-title"></h2><p id="ch-desc"></p></div>
+  </section>
+  <section id="live-now" hidden></section>
+  <nav class="tabs" id="subtabs">
+    <button data-t="lives" aria-selected="true">Lives</button>
+    <button data-t="videos" aria-selected="false">Vídeos</button>
+  </nav>
+  <p id="status" class="status"></p>
+  <div id="vgrid" class="grid vgrid"></div>
+</main>
+</body>
+</html>

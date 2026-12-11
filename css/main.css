@@ -42,3 +42,34 @@ dialog input { width: 100%; padding: 10px; margin-bottom: 12px; background: var(
   #player { flex: none; aspect-ratio: 16 / 9; height: auto; }
   #chat { width: 100%; flex: 1; }
 }
+
+/* Início */
+.start { min-height: 100dvh; display: grid; place-items: center; }
+.choice { width: min(760px, 92vw); text-align: center; }
+.choice h1 { font-size: 2rem; margin: 0 0 24px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tile { display: grid; gap: 8px; padding: 36px 20px; border-radius: var(--radius); color: var(--text); text-decoration: none; text-align: left; }
+.tile strong { font-size: 1.6rem; }
+.tile span { opacity: .85; }
+.tile.tw { background: var(--twitch); }
+.tile.yt { background: var(--yt); }
+.both { display: inline-block; margin-top: 20px; color: var(--muted); }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } }
+
+/* Página do canal */
+.b.live { background: var(--live); }
+.channel-head { display: flex; gap: 16px; align-items: center; margin-bottom: 20px; }
+.channel-head img { width: 72px; height: 72px; border-radius: 50%; background: var(--surface-2); flex: none; }
+.channel-head h2 { margin: 0 0 6px; }
+.channel-head p { margin: 0; color: var(--muted); max-width: 70ch; font-size: .9rem; }
+#live-now { margin-bottom: 20px; }
+.live-banner { display: flex; gap: 16px; background: var(--surface); border-radius: var(--radius); overflow: hidden; cursor: pointer; box-shadow: 0 0 0 2px var(--live); }
+.live-banner img { width: min(320px, 45%); aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
+.live-text { padding: 12px 12px 12px 0; display: grid; gap: 6px; align-content: center; }
+.live-text h3, .live-text p { margin: 0; }
+.live-text p { color: var(--muted); font-size: .9rem; }
+.vgrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
+.vcard { cursor: pointer; display: grid; gap: 6px; align-content: start; }
+.vcard img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+.vcard h3 { margin: 0; font-size: .92rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vcard p { margin: 0; color: var(--muted); font-size: .8rem; }
