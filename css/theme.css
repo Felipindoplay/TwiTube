@@ -1,0 +1,14 @@
+:root {
+  --bg: #12111a;
+  --surface: #1c1a27;
+  --surface-2: #29263a;
+  --text: #ecebf3;
+  --muted: #9b98ad;
+  --twitch: #9146ff;
+  --yt: #ff2e45;
+  --live: #ff2e45;
+  --radius: 14px;
+  --chat-w: 340px;
+  color-scheme: dark;
+  font-family: "Sora", system-ui, sans-serif;
+}

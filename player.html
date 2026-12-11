@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="./css/theme.css">
+<link rel="stylesheet" href="./css/main.css">
+<script type="module" src="./js/player.js"></script>
+</head>
+<body class="player-page">
+<header class="top">
+  <a href="./index.html" class="btn small">Voltar</a>
+  <h1 id="title"></h1>
+  <div class="account">
+    <button id="swap" class="btn small" hidden></button>
+    <button id="toggle-chat" class="btn small">Chat</button>
+  </div>
+</header>
+<main class="stage" id="stage">
+  <iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
+  <iframe id="chat" title="Chat"></iframe>
+</main>
+</body>
+</html>
