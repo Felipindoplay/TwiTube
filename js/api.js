@@ -30,6 +30,7 @@ export const twitch = {
   users: async ids => (await Promise.all(chunks(ids, 100).map(id => tw('users', { id })))).flatMap(r => r.data),
   userByLogin: async login => (await tw('users', { login })).data[0],
   followers: async id => (await tw('channels/followers', { broadcaster_id: id })).total,
+  badges: async id => (await tw(id ? 'chat/badges' : 'chat/badges/global', id ? { broadcaster_id: id } : {})).data,
   stream: async uid => (await tw('streams', { user_id: uid })).data[0],
   videos: async (uid, type) => (await tw('videos', { user_id: uid, type, first: 24 })).data,
   liveFollowed: uid => paged(async after => {

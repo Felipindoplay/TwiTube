@@ -90,3 +90,21 @@ dialog input[readonly] { opacity: .6; }
 /* Shorts: miniaturas verticais */
 .vgrid.shorts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .vgrid.shorts .vcard img { aspect-ratio: 9 / 16; }
+
+/* Chat próprio da Twitch */
+#tchat { width: var(--chat-w); display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+#tchat[hidden] { display: none; }
+#tchat-log { flex: 1; overflow-y: auto; padding: 8px 10px; font-size: .85rem; line-height: 1.45; }
+.msg { padding: 2px 0; overflow-wrap: anywhere; }
+.msg.sys { color: var(--muted); font-style: italic; }
+.msg.action .text { font-style: italic; }
+.msg.gone .text { opacity: .35; text-decoration: line-through; }
+.msg .who { font-weight: 600; }
+.msg .badge { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.msg .emote { height: 28px; vertical-align: middle; }
+#tchat-note { margin: 0; padding: 0 10px; font-size: .8rem; color: var(--muted); }
+#tchat-note:not(:empty) { padding-bottom: 8px; }
+#tchat-form { display: flex; gap: 6px; padding: 8px; }
+#tchat-form input { flex: 1; min-width: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--surface-2); border-radius: 10px; }
+.stage.no-chat #tchat { display: none; }
+@media (max-width: 760px) { #tchat { width: 100%; flex: 1; } }

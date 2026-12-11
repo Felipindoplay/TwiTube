@@ -31,7 +31,7 @@ export async function handleTwitchRedirect() {
   if (!r.ok) throw new Error('Token da Twitch inválido.');
   const v = await r.json();
   const s = getSession() || { primary: 'twitch' };
-  s.twitch = { token, userId: v.user_id, login: v.login, exp: Date.now() + v.expires_in * 1000 };
+  s.twitch = { token, userId: v.user_id, login: v.login, scopes: v.scopes || [], exp: Date.now() + v.expires_in * 1000 };
   setSession(s);
   const back = sessionStorage.getItem('tw_return');
   sessionStorage.removeItem('tw_return');

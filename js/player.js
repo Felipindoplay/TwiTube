@@ -1,23 +1,33 @@
 import { loadProfile, saveProfile } from './storage.js';
+import { getSession, loginTwitch } from './auth.js';
+import { startChat } from './twitchchat.js';
 
 const $ = s => document.querySelector(s);
 const q = new URLSearchParams(location.search), host = location.hostname;
 const st = { src: q.get('src') || 'twitch', tw: q.get('tw'), yt: q.get('yt'), v: q.get('v'), tv: q.get('tv'), vod: q.get('vod') === '1' };
 const profile = loadProfile();
 const enc = encodeURIComponent;
-let hasChat = true, popoutUrl = '';
+let hasChat = true, popoutUrl = '', chatCtl = null;
 
 function render() {
   const player = $('#player'), chat = $('#chat');
   hasChat = false;
   popoutUrl = '';
+  chatCtl?.stop();
+  chatCtl = null;
+  $('#tchat').hidden = true;
+  chat.hidden = false;
   if (st.src === 'twitch' && st.tw) {
     if (st.tv) { // vídeo gravado: sem chat
       player.src = `https://player.twitch.tv/?video=${/^v/.test(st.tv) ? st.tv : 'v' + st.tv}&parent=${host}&autoplay=true`;
       chat.src = 'about:blank';
     } else {
       player.src = `https://player.twitch.tv/?channel=${enc(st.tw)}&parent=${host}&autoplay=true`;
-      chat.src = `https://www.twitch.tv/embed/${enc(st.tw)}/chat?parent=${host}&darkpopout`;
+      chat.src = 'about:blank';
+      chat.hidden = true; // a Twitch usa o chat próprio do launcher (IRC), que mantém o login
+      $('#tchat').hidden = false;
+      chatCtl = startChat({ channel: st.tw, session: getSession(), log: $('#tchat-log'), form: $('#tchat-form'),
+        input: $('#tchat-input'), note: $('#tchat-note'), onNeedLogin: loginTwitch });
       hasChat = true;
       popoutUrl = `https://www.twitch.tv/popout/${enc(st.tw)}/chat?popout=`;
     }
