@@ -4,9 +4,26 @@ const KEY = 'launcher_session';
 export const getSession = () => JSON.parse(localStorage.getItem(KEY) || 'null');
 const setSession = s => {
   localStorage.setItem(KEY, JSON.stringify(s));
+  writeHint(s);
   navigator.storage?.persist?.(); // pede ao navegador para não apagar a sessão por falta de espaço
 };
-export const logout = () => localStorage.removeItem(KEY);
+export const logout = () => { localStorage.removeItem(KEY); clearHint(); };
+
+// Cookie de lembrete: guarda só QUEM está conectado (sem nenhum token), para o launcher
+// religar a sessão sozinho se o armazenamento do site for apagado. Tokens nunca vão para cookie,
+// porque cookies são enviados ao servidor em toda requisição.
+const HINT = 'launcher_hint';
+const hintAttrs = () => `Path=${new URL(CONFIG.REDIRECT_URI).pathname}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+function writeHint(s) {
+  const hint = { primary: s.primary, twitch: s.twitch && { userId: s.twitch.userId, login: s.twitch.login },
+    google: s.google && { channelId: s.google.channelId, title: s.google.title } };
+  document.cookie = `${HINT}=${encodeURIComponent(JSON.stringify(hint))}; Max-Age=31536000; ${hintAttrs()}`;
+}
+function clearHint() { document.cookie = `${HINT}=; Max-Age=0; ${hintAttrs()}`; }
+function readHint() {
+  const m = document.cookie.split('; ').find(c => c.startsWith(HINT + '='));
+  try { return m ? JSON.parse(decodeURIComponent(m.slice(HINT.length + 1))) : null; } catch { return null; }
+}
 export const isValid = acc => !!acc && acc.exp > Date.now() + 60_000;
 
 // ---- Twitch: Implicit Grant ----
@@ -72,8 +89,15 @@ export async function loginGoogle(prompt = 'consent') {
 // - Twitch: se o token venceu, refaz a autorização (volta sozinho se o app já foi autorizado e há login no twitch.tv);
 // - Google: pede um token novo sem tela (prompt 'none'); se o navegador bloquear, o botão "Reconectar" aparece.
 export async function renewSession({ twitchRedirect = true } = {}) {
-  const s = getSession();
-  if (!s) return s;
+  let s = getSession();
+  if (!s) { // armazenamento apagado: reconstrói a sessão vazia a partir do cookie e tenta renovar
+    const h = readHint();
+    if (!h) return s;
+    s = { primary: h.primary,
+      twitch: h.twitch && { ...h.twitch, token: '', scopes: [], exp: 0 },
+      google: h.google && { ...h.google, token: '', exp: 0 } };
+    setSession(s);
+  }
   if (twitchRedirect && s.twitch && !isValid(s.twitch)) {
     const last = +sessionStorage.getItem('tw_renew_at') || 0;
     if (Date.now() - last > 120_000) { // evita laço de redirecionamentos
