@@ -2,7 +2,10 @@ import { CONFIG } from './config.js';
 
 const KEY = 'launcher_session';
 export const getSession = () => JSON.parse(localStorage.getItem(KEY) || 'null');
-const setSession = s => localStorage.setItem(KEY, JSON.stringify(s));
+const setSession = s => {
+  localStorage.setItem(KEY, JSON.stringify(s));
+  navigator.storage?.persist?.(); // pede ao navegador para não apagar a sessão por falta de espaço
+};
 export const logout = () => localStorage.removeItem(KEY);
 export const isValid = acc => !!acc && acc.exp > Date.now() + 60_000;
 
@@ -63,4 +66,24 @@ export async function loginGoogle(prompt = 'consent') {
   s.google = { token: resp.access_token, channelId: ch?.id || 'sem-canal', title: ch?.snippet.title, exp: Date.now() + resp.expires_in * 1000 };
   setSession(s);
   return s;
+}
+
+// Renova a sessão sem o usuário precisar clicar em nada, quando possível:
+// - Twitch: se o token venceu, refaz a autorização (volta sozinho se o app já foi autorizado e há login no twitch.tv);
+// - Google: pede um token novo sem tela (prompt 'none'); se o navegador bloquear, o botão "Reconectar" aparece.
+export async function renewSession({ twitchRedirect = true } = {}) {
+  const s = getSession();
+  if (!s) return s;
+  if (twitchRedirect && s.twitch && !isValid(s.twitch)) {
+    const last = +sessionStorage.getItem('tw_renew_at') || 0;
+    if (Date.now() - last > 120_000) { // evita laço de redirecionamentos
+      sessionStorage.setItem('tw_renew_at', Date.now());
+      loginTwitch();
+      return new Promise(() => {}); // a página está sendo redirecionada
+    }
+  }
+  if (s.google && s.google.exp < Date.now() + 10 * 60_000) {
+    try { await loginGoogle('none'); } catch { /* sem renovação silenciosa */ }
+  }
+  return getSession();
 }

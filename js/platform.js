@@ -45,7 +45,7 @@ const KINDS = {
 export async function initPlatform(kind) {
   const K = KINDS[kind];
   try { await auth.handleTwitchRedirect(); } catch (e) { status(e.message); }
-  const session = auth.getSession(), acc = K.account(session);
+  const session = await auth.renewSession(), acc = K.account(session);
   $('#btn-login').onclick = K.login;
   if (!auth.isValid(acc)) {
     $('#login').hidden = false;

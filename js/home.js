@@ -13,7 +13,7 @@ const isFav = e => profile.favorites.includes(e.twitch?.login) || profile.favori
 
 async function init() {
   try { await auth.handleTwitchRedirect(); } catch (e) { status(e.message); }
-  session = auth.getSession();
+  session = await auth.renewSession();
   renderAccount();
   if (!session) {
     $('#login').hidden = false;
@@ -36,6 +36,7 @@ async function init() {
 async function load() {
   status('Carregando canais…');
   const tOk = auth.isValid(session.twitch), yOk = auth.isValid(session.google);
+  if (!tOk && !yOk) { status('Sua sessão expirou. Use os botões de reconectar no topo.'); return; }
 
   const tw = tOk ? await cached(profile, 'tw:meta', CONFIG.META_CACHE_MS, async () => {
     const f = await twitch.followed(session.twitch.userId);
@@ -169,9 +170,9 @@ function renderAccount() {
   a.replaceChildren();
   if (!session) return;
   const btn = (text, fn) => a.append(Object.assign(document.createElement('button'), { className: 'btn small', textContent: text, onclick: fn }));
-  if (!auth.isValid(session.twitch)) btn(session.twitch ? 'Reconectar Twitch' : 'Vincular Twitch', auth.loginTwitch);
-  if (!auth.isValid(session.google)) btn(session.google ? 'Reconectar YouTube' : 'Vincular YouTube',
-    async () => { await auth.loginGoogle(session.google ? '' : 'consent'); location.reload(); });
+  // Só aparece quando a sessão venceu e a renovação automática não funcionou
+  if (session.twitch && !auth.isValid(session.twitch)) btn('Reconectar Twitch', auth.loginTwitch);
+  if (session.google && !auth.isValid(session.google)) btn('Reconectar YouTube', async () => { await auth.loginGoogle(''); location.reload(); });
   btn('Opções', openOptions);
 }
 
@@ -179,6 +180,8 @@ function openOptions() {
   const acts = $('#opt-actions');
   acts.replaceChildren();
   const btn = (text, fn) => acts.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: text, onclick: fn }));
+  if (!session.twitch) btn('Vincular Twitch', auth.loginTwitch);
+  if (!session.google) btn('Vincular YouTube', async () => { await auth.loginGoogle(); location.reload(); });
   btn('Atualizar', () => { profile.cache = {}; saveProfile(profile); location.reload(); });
   btn('Exportar', () => exportProfile(profile));
   btn('Importar', () => $('#import').click());

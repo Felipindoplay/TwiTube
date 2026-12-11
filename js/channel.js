@@ -6,7 +6,7 @@ const q = new URLSearchParams(location.search);
 const ids = { twitch: q.get('tw'), youtube: q.get('yt') };
 let src = q.get('src') || (ids.twitch ? 'twitch' : 'youtube');
 let tab = 'lives', data = null;
-const session = auth.getSession();
+let session = auth.getSession();
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -89,6 +89,7 @@ function renderList() {
 }
 
 async function show() {
+  session = await auth.renewSession();
   $('#status').textContent = 'Carregando…';
   $('#vgrid').replaceChildren();
   $('#live-now').hidden = true;
