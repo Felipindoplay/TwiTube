@@ -45,12 +45,27 @@ export const youtube = {
   }),
   channels: async ids => (await Promise.all(chunks(ids, 50).map(c => yt('channels', { part: 'snippet,statistics', id: c.join(',') }))))
     .flatMap(r => r.items || []),
-  // Últimos 50 envios do canal, com dados de live e duração (2 unidades de cota)
+  // Últimos 50 de cada tipo, separados pelas playlists automáticas do canal:
+  // UULF = vídeos, UULV = lives, UUSH = shorts. Se nenhuma responder, cai no plano B (uploads).
   async recent(channelId) {
-    const pl = await yt('playlistItems', { part: 'contentDetails', playlistId: 'UU' + channelId.slice(2), maxResults: 50 });
-    const ids = (pl.items || []).map(i => i.contentDetails.videoId);
-    if (!ids.length) return [];
-    return (await yt('videos', { part: 'snippet,liveStreamingDetails,contentDetails', id: ids.join(',') })).items || [];
+    const base = channelId.slice(2);
+    const list = prefix => yt('playlistItems', { part: 'contentDetails', playlistId: prefix + base, maxResults: 50 })
+      .then(r => (r.items || []).map(i => i.contentDetails.videoId)).catch(() => null);
+    const detail = async ids => (await Promise.all(chunks(ids, 50)
+      .map(c => yt('videos', { part: 'snippet,liveStreamingDetails,contentDetails', id: c.join(',') })))).flatMap(r => r.items || []);
+    const [lf, lv, sh] = await Promise.all([list('UULF'), list('UULV'), list('UUSH')]);
+    if ((lf?.length || 0) + (lv?.length || 0) + (sh?.length || 0)) {
+      const [videos, lives, shorts] = await Promise.all([detail(lf || []), detail(lv || []), detail(sh || [])]);
+      return { videos, lives, shorts };
+    }
+    const secs = v => {
+      const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(v.contentDetails?.duration || '');
+      return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+    };
+    const all = await detail((await list('UU')) || []);
+    const lives = all.filter(v => v.liveStreamingDetails);
+    const rest = all.filter(v => !v.liveStreamingDetails);
+    return { lives, shorts: rest.filter(v => secs(v) <= 60), videos: rest.filter(v => secs(v) > 60) };
   },
   byHandle: async handle => (await yt('channels', { part: 'snippet,statistics', forHandle: handle })).items?.[0],
   // 1 unidade por canal (uploads) + 1 por lote de 50 vídeos. Retorna { channelId: videoId } das lives ativas.

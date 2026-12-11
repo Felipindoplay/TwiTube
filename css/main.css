@@ -86,3 +86,7 @@ dialog input[readonly] { opacity: .6; }
 .optrow strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .9rem; }
 .optrow small { color: var(--muted); }
 #options-modal .row:last-child { margin-top: 16px; }
+
+/* Shorts: miniaturas verticais */
+.vgrid.shorts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.vgrid.shorts .vcard img { aspect-ratio: 9 / 16; }

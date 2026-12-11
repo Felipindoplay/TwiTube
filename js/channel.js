@@ -44,15 +44,16 @@ async function loadYoutube() {
   if (!auth.isValid(session?.google)) throw new Error('Entre com o Google para ver este canal.');
   const [c] = await youtube.channels([ids.youtube]);
   if (!c) throw new Error('Canal não encontrado no YouTube.');
-  const vids = await youtube.recent(c.id);
+  const r = await youtube.recent(c.id);
   const mk = v => ({ title: v.snippet.title, thumb: v.snippet.thumbnails?.medium?.url, date: v.snippet.publishedAt,
     dur: ytDur(v.contentDetails?.duration), params: { src: 'youtube', yt: c.id, v: v.id, vod: '1' } });
-  const now = vids.find(v => v.snippet.liveBroadcastContent === 'live');
+  const now = r.lives.find(v => v.snippet.liveBroadcastContent === 'live');
   return {
     name: c.snippet.title, avatar: c.snippet.thumbnails?.default?.url, desc: c.snippet.description,
     live: now && { title: now.snippet.title, thumb: now.snippet.thumbnails?.medium?.url, info: 'Ao vivo agora', params: { src: 'youtube', yt: c.id, v: now.id } },
-    lives: vids.filter(v => v.liveStreamingDetails && v !== now).map(mk), // transmissões passadas e agendadas
-    videos: vids.filter(v => !v.liveStreamingDetails).map(mk),
+    lives: r.lives.filter(v => v !== now).map(mk), // transmissões passadas e agendadas
+    videos: r.videos.map(mk),
+    shorts: r.shorts.map(mk),
   };
 }
 
@@ -71,6 +72,9 @@ function renderLive() {
 
 function renderList() {
   for (const b of document.querySelectorAll('#subtabs button')) b.setAttribute('aria-selected', b.dataset.t === tab);
+  $('[data-t=shorts]').hidden = !data.shorts; // só o YouTube tem Shorts
+  if (tab === 'shorts' && !data.shorts) tab = 'lives';
+  $('#vgrid').classList.toggle('shorts', tab === 'shorts');
   const items = data[tab];
   $('#vgrid').replaceChildren(...items.map(v => {
     const c = el('article', 'vcard');
@@ -80,7 +84,8 @@ function renderList() {
     c.onclick = () => go(v.params);
     return c;
   }));
-  $('#status').textContent = items.length ? '' : (tab === 'lives' ? 'Nenhuma transmissão encontrada.' : 'Nenhum vídeo encontrado.');
+  const none = { lives: 'Nenhuma transmissão encontrada.', videos: 'Nenhum vídeo encontrado.', shorts: 'Nenhum short encontrado.' };
+  $('#status').textContent = items.length ? '' : none[tab];
 }
 
 async function show() {
