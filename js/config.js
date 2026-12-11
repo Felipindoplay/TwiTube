@@ -1,7 +1,7 @@
 // Preencha com os IDs dos consoles da Twitch e do Google Cloud.
 export const CONFIG = {
   TWITCH_CLIENT_ID: 'SEU_CLIENT_ID_TWITCH',
-  GOOGLE_CLIENT_ID: 'SEU_CLIENT_ID.apps.googleusercontent.com',
+  GOOGLE_CLIENT_ID: '18363074943-trn068n35gtpne165ltho6idp94ph0kg.apps.googleusercontent.com',
   TWITCH_SCOPES: ['user:read:follows'],
   YT_SCOPE: 'https://www.googleapis.com/auth/youtube.readonly',
   // Pasta atual da página, funciona em usuario.github.io/repositorio/ e em localhost
