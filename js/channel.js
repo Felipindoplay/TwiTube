@@ -24,15 +24,30 @@ function ytDur(iso) {
 }
 const go = p => { location.href = './player.html?' + new URLSearchParams(Object.entries({ ...p, t: data.name }).filter(([, v]) => v)); };
 
+const EXT_TYPE = { panel: 'Painel', overlay: 'Sobreposição de vídeo', component: 'Componente de vídeo' };
+function parseExtensions(d) {
+  const seen = new Map();
+  for (const [type, slots] of Object.entries(d || {})) for (const x of Object.values(slots || {})) {
+    if (!x?.active || !x.id) continue;
+    const e = seen.get(x.id) || { id: x.id, name: x.name, version: x.version, types: new Set() };
+    e.types.add(EXT_TYPE[type] || type);
+    seen.set(x.id, e);
+  }
+  return [...seen.values()].map(e => ({ ...e, types: [...e.types] }));
+}
+
 async function loadTwitch() {
   if (!auth.isValid(session?.twitch)) throw new Error('Entre com a Twitch para ver este canal.');
   const u = await twitch.userByLogin(ids.twitch);
   if (!u) throw new Error('Canal não encontrado na Twitch.');
-  const [stream, archives, uploads, highlights] = await Promise.all([
-    twitch.stream(u.id), twitch.videos(u.id, 'archive'), twitch.videos(u.id, 'upload'), twitch.videos(u.id, 'highlight')]);
+  const [stream, archives, uploads, highlights, ext] = await Promise.all([
+    twitch.stream(u.id), twitch.videos(u.id, 'archive'), twitch.videos(u.id, 'upload'), twitch.videos(u.id, 'highlight'),
+    twitch.extensions(u.id).catch(() => null)]); // sem extensões se a API recusar
   const mk = v => ({ title: v.title, thumb: twThumb(v.thumbnail_url), date: v.created_at, dur: v.duration, params: { src: 'twitch', tw: u.login, tv: v.id } });
   return {
     name: u.display_name, avatar: u.profile_image_url, desc: u.description,
+    url: `https://www.twitch.tv/${u.login}`,
+    extensions: parseExtensions(ext),
     live: stream && { title: stream.title, thumb: twThumb(stream.thumbnail_url),
       info: `${stream.viewer_count} assistindo${stream.game_name ? ', ' + stream.game_name : ''}`, params: { src: 'twitch', tw: u.login } },
     lives: archives.map(mk),
@@ -71,10 +86,25 @@ function renderLive() {
 }
 
 function renderList() {
-  for (const b of document.querySelectorAll('#subtabs button')) b.setAttribute('aria-selected', b.dataset.t === tab);
+  const hasExt = !!data.extensions?.length;
   $('[data-t=shorts]').hidden = !data.shorts; // só o YouTube tem Shorts
-  if (tab === 'shorts' && !data.shorts) tab = 'lives';
+  $('[data-t=extensions]').hidden = !hasExt;  // só aparece se o canal tem extensões ativas
+  if ((tab === 'shorts' && !data.shorts) || (tab === 'extensions' && !hasExt)) tab = 'lives';
+  for (const b of document.querySelectorAll('#subtabs button')) b.setAttribute('aria-selected', b.dataset.t === tab);
   $('#vgrid').classList.toggle('shorts', tab === 'shorts');
+
+  if (tab === 'extensions') {
+    const a = (text, href) => Object.assign(el('a', 'btn small', text), { href, target: '_blank', rel: 'noopener' });
+    $('#vgrid').replaceChildren(...data.extensions.map(e => {
+      const c = el('article', 'extcard'), row = el('div', 'row');
+      row.append(a('Abrir o canal na Twitch', data.url), a('Página da extensão', 'https://www.twitch.tv/ext/' + encodeURIComponent(e.id)));
+      c.append(el('h3', '', e.name || e.id), el('p', '', `${e.types.join(', ')}  ·  versão ${e.version}`), row);
+      return c;
+    }));
+    $('#status').textContent = 'Extensões rodam dentro do site da Twitch, com o login dela. Aqui você vê quais estão ativas no canal.';
+    return;
+  }
+
   const items = data[tab];
   $('#vgrid').replaceChildren(...items.map(v => {
     const c = el('article', 'vcard');
