@@ -40,11 +40,19 @@ export function startChat({ channel, session, log, form, input, note, onNeedLogi
 
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const near = () => log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-  function push(row) {
+  let queue = [], raf = 0;
+  function flush() { // uma atualização de tela por quadro, mesmo que cheguem dezenas de mensagens
+    raf = 0;
     const stick = near();
-    log.append(row);
+    log.append(...queue);
+    queue = [];
     while (log.children.length > MAX_MSGS) log.firstChild.remove();
     if (stick) log.scrollTop = log.scrollHeight;
+  }
+  function push(row) {
+    queue.push(row);
+    if (queue.length > MAX_MSGS) queue.shift();
+    if (!raf) raf = requestAnimationFrame(flush);
   }
   const system = text => push(mk('div', 'msg sys', text));
 
@@ -149,5 +157,5 @@ export function startChat({ channel, session, log, form, input, note, onNeedLogi
   };
 
   loadBadges().finally(connect);
-  return { stop() { stopped = true; ws?.close(); log.replaceChildren(); } };
+  return { stop() { stopped = true; cancelAnimationFrame(raf); queue = []; ws?.close(); log.replaceChildren(); } };
 }

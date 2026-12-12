@@ -14,12 +14,20 @@
   <a href="./index.html" id="back" class="btn small">Voltar</a>
   <h1 id="title"></h1>
   <div class="account">
+    <select id="quality" class="btn small" title="Qualidade do vídeo" hidden></select>
     <button id="swap" class="btn small" hidden></button>
     <button id="popout" class="btn small" hidden title="Abre o chat numa janela própria, onde o login do site funciona">Chat em janela</button>
     <button id="toggle-chat" class="btn small">Chat</button>
   </div>
 </header>
 <main class="stage" id="stage">
+  <div id="tbox" hidden>
+    <div id="tplayer"></div>
+    <div id="tmsg" hidden>
+      <p id="tmsg-text"></p>
+      <div class="row"><button id="tretry" class="btn small">Tentar de novo</button><a id="topen" class="btn small" target="_blank" rel="noopener">Abrir na Twitch</a></div>
+    </div>
+  </div>
   <iframe id="player" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
   <iframe id="chat" title="Chat"></iframe>
   <section id="tchat" hidden>

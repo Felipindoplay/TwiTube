@@ -8,7 +8,64 @@ const st = { src: q.get('src') || 'twitch', tw: q.get('tw'), yt: q.get('yt'), v:
 const profile = loadProfile();
 const enc = encodeURIComponent;
 let hasChat = true, popoutUrl = '', chatCtl = null;
+let tp = null, readyTimer = 0, qualitiesDone = false;
 
+// ---- Player da Twitch: API oficial (eventos, qualidade, detecção de falha) ----
+const loadTwitchApi = () => window.Twitch?.Player ? Promise.resolve() : new Promise((res, rej) => {
+  const s = Object.assign(document.createElement('script'), { src: 'https://player.twitch.tv/js/embed/v1.js', onload: res, onerror: rej });
+  document.head.append(s);
+});
+
+function showMsg(text) { $('#tmsg-text').textContent = text; $('#tmsg').hidden = false; }
+const hideMsg = () => { $('#tmsg').hidden = true; };
+
+function destroyTwitch() {
+  clearTimeout(readyTimer);
+  tp = null;
+  qualitiesDone = false;
+  $('#tplayer').replaceChildren();
+  $('#tbox').hidden = true;
+  $('#quality').hidden = true;
+}
+
+async function mountTwitch() {
+  destroyTwitch();
+  $('#tbox').hidden = false;
+  $('#topen').href = `https://www.twitch.tv/${st.tv ? 'videos/' + enc(st.tv.replace(/^v/, '')) : enc(st.tw)}`;
+  hideMsg();
+  try { await loadTwitchApi(); }
+  catch { showMsg('Não foi possível carregar o player da Twitch. Um bloqueador de anúncios pode estar impedindo.'); return; }
+  const opts = { width: '100%', height: '100%', parent: [host], autoplay: true, muted: false };
+  if (st.tv) opts.video = /^v/.test(st.tv) ? st.tv : 'v' + st.tv; else opts.channel = st.tw;
+  const player = tp = new Twitch.Player('tplayer', opts);
+  readyTimer = setTimeout(() => showMsg('O player demorou para responder.'), 12000);
+  player.addEventListener(Twitch.Player.READY, () => { clearTimeout(readyTimer); hideMsg(); });
+  player.addEventListener(Twitch.Player.PLAYING, () => { hideMsg(); fillQualities(); });
+  player.addEventListener(Twitch.Player.OFFLINE, () => { clearTimeout(readyTimer); showMsg('Este canal está offline.'); });
+}
+
+function fillQualities() {
+  if (qualitiesDone || !tp) return;
+  const qs = tp.getQualities();
+  if (!qs?.length) return;
+  qualitiesDone = true;
+  const key = x => x.group || x.name;
+  const sel = $('#quality');
+  sel.replaceChildren(...qs.map(x => Object.assign(document.createElement('option'), { value: key(x), textContent: x.name === 'auto' ? 'Auto' : x.name })));
+  const want = profile.prefs.quality;
+  if (want && qs.some(x => key(x) === want)) tp.setQuality(want);
+  sel.value = want && qs.some(x => key(x) === want) ? want : (tp.getQuality?.() || 'auto');
+  sel.hidden = false;
+}
+
+$('#quality').onchange = e => {
+  tp?.setQuality(e.target.value);
+  profile.prefs.quality = e.target.value; // qualidade menor ajuda em conexões ou PCs lentos
+  saveProfile(profile);
+};
+$('#tretry').onclick = mountTwitch;
+
+// ---- Montagem da página ----
 function render() {
   const player = $('#player'), chat = $('#chat');
   hasChat = false;
@@ -17,14 +74,14 @@ function render() {
   chatCtl = null;
   $('#tchat').hidden = true;
   chat.hidden = false;
+
   if (st.src === 'twitch' && st.tw) {
-    if (st.tv) { // vídeo gravado: sem chat
-      player.src = `https://player.twitch.tv/?video=${/^v/.test(st.tv) ? st.tv : 'v' + st.tv}&parent=${host}&autoplay=true`;
-      chat.src = 'about:blank';
-    } else {
-      player.src = `https://player.twitch.tv/?channel=${enc(st.tw)}&parent=${host}&autoplay=true`;
-      chat.src = 'about:blank';
-      chat.hidden = true; // a Twitch usa o chat próprio do launcher (IRC), que mantém o login
+    player.hidden = true;
+    player.src = 'about:blank';
+    mountTwitch();
+    chat.src = 'about:blank';
+    if (!st.tv) { // vídeo gravado não tem chat
+      chat.hidden = true; // chat próprio do launcher (IRC), que mantém o login
       $('#tchat').hidden = false;
       chatCtl = startChat({ channel: st.tw, session: getSession(), log: $('#tchat-log'), form: $('#tchat-form'),
         input: $('#tchat-input'), note: $('#tchat-note'), onNeedLogin: loginTwitch });
@@ -32,6 +89,8 @@ function render() {
       popoutUrl = `https://www.twitch.tv/popout/${enc(st.tw)}/chat?popout=`;
     }
   } else {
+    destroyTwitch();
+    player.hidden = false;
     player.src = st.v
       ? `https://www.youtube.com/embed/${enc(st.v)}?autoplay=1`
       : `https://www.youtube.com/embed/live_stream?channel=${enc(st.yt)}&autoplay=1`;

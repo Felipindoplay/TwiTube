@@ -108,3 +108,14 @@ dialog input[readonly] { opacity: .6; }
 #tchat-form input { flex: 1; min-width: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--surface-2); border-radius: 10px; }
 .stage.no-chat #tchat { display: none; }
 @media (max-width: 760px) { #tchat { width: 100%; flex: 1; } }
+
+/* Player da Twitch */
+#tbox { flex: 1; min-width: 0; position: relative; background: #000; }
+#tbox[hidden] { display: none; }
+#tplayer, #tplayer iframe { width: 100%; height: 100%; border: 0; }
+#tmsg { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; padding: 20px; background: rgb(0 0 0 / .78); }
+#tmsg[hidden] { display: none; }
+#tmsg p { margin: 0; }
+#tmsg .row { justify-content: center; }
+#quality { border: 0; cursor: pointer; }
+@media (max-width: 760px) { #tbox { flex: none; aspect-ratio: 16 / 9; } }
